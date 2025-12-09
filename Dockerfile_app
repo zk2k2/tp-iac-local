@@ -1,0 +1,28 @@
+# Utilise une image de base très légère (Alpine)
+FROM alpine:latest
+
+# Mise à jour et installation du serveur web Nginx
+RUN apk update && \
+    apk add nginx && \
+    rm -rf /var/cache/apk/*
+
+# Création d'une page HTML simple comme preuve de déploiement
+RUN mkdir -p /usr/share/nginx/html && \
+    echo "<h1>Application Deployed via Terraform IaC!</h1>" > /usr/share/nginx/html/index.html
+
+# Configure nginx to serve files from /usr/share/nginx/html
+RUN printf 'server {\n\
+    listen 80 default_server;\n\
+    listen [::]:80 default_server;\n\
+    root /usr/share/nginx/html;\n\
+    index index.html;\n\
+    location / {\n\
+        try_files $uri $uri/ =404;\n\
+    }\n\
+}\n' > /etc/nginx/http.d/default.conf
+
+# Expose le port par défaut de Nginx
+EXPOSE 80
+
+# Commande pour démarrer Nginx en mode non-démonisé
+CMD ["nginx", "-g", "daemon off;"]
